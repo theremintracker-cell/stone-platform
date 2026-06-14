@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Petra — Stone Trade</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
+
+/* ===== THEME SYSTEM — all colour in CSS vars; switching = swapping the set ===== */
+:root, [data-theme="light"]{
+  --ground:#ECE7DE; --card:#F6F3ED; --ink:#1C1A17; --ink-soft:#5B554C;
+  --ink-faint:#8B8475; --line:#D8D0C2; --rust:#9C4A2E; --rust-soft:#C97A57; --green:#3C5A43; --radius:4px;
+}
+[data-theme="dark"]{
+  --ground:#16140F; --card:#211E18; --ink:#EDE7DB; --ink-soft:#B6AE9D;
+  --ink-faint:#7C7363; --line:#332E25; --rust:#D27A52; --rust-soft:#B0613E; --green:#6FA07A; --radius:4px;
+}
+[data-theme="tg"]{
+  --ground:var(--tg-bg,#ECE7DE); --card:var(--tg-card,#F6F3ED); --ink:var(--tg-text,#1C1A17);
+  --ink-soft:var(--tg-hint,#5B554C); --ink-faint:var(--tg-hint,#8B8475); --line:var(--tg-line,#D8D0C2);
+  --rust:var(--tg-accent,#9C4A2E); --rust-soft:var(--tg-accent,#C97A57); --green:#3C5A43; --radius:4px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--ground);color:var(--ink);font-family:'Inter',system-ui,sans-serif;font-size:15px;
+  line-height:1.5;max-width:540px;margin:0 auto;padding-bottom:78px;min-height:100vh;transition:background .25s,color .25s}
+h1,h2,h3{margin:0;font-family:'Fraunces',Georgia,serif;font-weight:600;letter-spacing:-.01em}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.ff{font-family:'Fraunces',serif}
+
+.head{position:sticky;top:0;z-index:30;background:var(--ground);border-bottom:1px solid var(--line);padding:12px 16px 0}
+.head-top{display:flex;align-items:center;gap:8px;margin-bottom:11px}
+.wordmark{font-family:'Fraunces',serif;font-size:22px;font-weight:600;letter-spacing:-.02em}
+.wordmark .v{color:var(--rust)}
+.hicons{margin-left:auto;display:flex;align-items:center;gap:6px}
+.iconbtn{width:32px;height:32px;border:1px solid var(--line);border-radius:var(--radius);display:flex;
+  align-items:center;justify-content:center;font-size:14px;color:var(--ink-soft);background:var(--card)}
+.lang select{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);color:var(--ink);
+  font-weight:600;font-size:12px;outline:none;padding:7px 5px;height:32px}
+.mode{display:flex;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:3px;margin-bottom:11px}
+.mode button{flex:1;padding:8px;font-size:13px;font-weight:700;color:var(--ink-faint);border-radius:2px;letter-spacing:.02em;transition:.15s}
+.mode button.on{background:var(--rust);color:#fff}
+[data-theme="dark"] .mode button.on{color:#16140F}
+.search{display:flex;align-items:center;gap:9px;margin-bottom:11px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
+.search input{flex:1;background:transparent;border:none;outline:none;color:var(--ink);font-size:15px}
+.search input::placeholder{color:var(--ink-faint)}
+.cats{display:flex;gap:7px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cbtn{flex:none;border:1px solid var(--line);border-radius:var(--radius);padding:7px 12px;font-size:13px;font-weight:600;color:var(--ink-soft);white-space:nowrap;background:transparent}
+.cbtn.on{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+.meta-row{padding:14px 16px 4px;display:flex;align-items:baseline;gap:8px}
+.meta-row h2{font-size:19px}
+.meta-row .num{font-size:12px;color:var(--ink-faint);margin-left:auto;font-variant-numeric:tabular-nums}
+.grid{padding:6px 14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.slab{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+.slab .img{aspect-ratio:4/5;background-size:cover;background-position:center;position:relative}
+.vein-tag{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(20,18,15,.85));color:#fff;padding:16px 9px 7px;font-size:11px;font-weight:600;display:flex;align-items:center;gap:5px}
+.vein-tag .seam{width:12px;height:2px;background:var(--rust-soft)}
+.tag-tr{position:absolute;top:7px;right:7px;background:var(--green);color:#fff;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px}
+.slab .body{padding:10px 11px 12px;display:flex;flex-direction:column;gap:5px;flex:1}
+.sname{font-family:'Fraunces',serif;font-size:15px;font-weight:600;line-height:1.15}
+.attrs{display:flex;flex-wrap:wrap;gap:4px}
+.attr{font-size:10.5px;color:var(--ink-soft);border:1px solid var(--line);border-radius:var(--radius);padding:2px 6px;background:var(--ground)}
+.price-row{margin-top:auto;display:flex;align-items:baseline;gap:4px;padding-top:3px}
+.price{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.unit{font-size:11px;color:var(--ink-faint)}
+.rfq-pill{font-size:10px;color:var(--rust);font-weight:700;border:1px solid var(--rust-soft);border-radius:var(--radius);padding:2px 5px;margin-left:auto}
+.seller{font-size:11px;color:var(--ink-faint)}
+.panel{padding:8px 16px 20px}
+.lead{font-size:13.5px;color:var(--ink-soft);margin:0 0 16px;line-height:1.5}
+.row{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+.row h3{font-size:15px;margin-bottom:4px}
+.row p{margin:0;font-size:12.5px;color:var(--ink-soft);line-height:1.45}
+.row .rhead{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.row .ric{width:30px;height:30px;border-radius:var(--radius);background:var(--ground);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.kv{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.kv:last-child{border-bottom:none}
+.kv .k{color:var(--ink-faint)} .kv .v{font-weight:600}
+.cta{width:100%;background:var(--rust);color:#fff;font-weight:700;font-size:14.5px;padding:13px;border-radius:var(--radius);margin-top:6px}
+[data-theme="dark"] .cta{color:#16140F}
+.cta.ghost{background:transparent;border:1px solid var(--ink);color:var(--ink)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:13px}
+.tile .n{font-family:'Fraunces',serif;font-size:24px;font-weight:600;line-height:1}
+.tile .l{font-size:11px;color:var(--ink-faint);margin-top:4px;letter-spacing:.02em}
+.tile .n.rust{color:var(--rust)} .tile .n.green{color:var(--green)}
+.olist{display:flex;flex-direction:column;gap:10px}
+.ocard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:13px}
+.otop{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.oamt{font-family:'Fraunces',serif;font-weight:600;font-size:16px}
+.ostate{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;display:inline-flex;align-items:center;gap:5px}
+.ostate .dot{width:6px;height:6px;border-radius:50%}
+.flow{display:flex;gap:3px;margin:9px 0 8px}
+.flow .seg{flex:1;height:3px;border-radius:2px;background:var(--line)}
+.flow .seg.done{background:var(--rust)} .flow .seg.now{background:var(--rust-soft)}
+.omETA{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+.mtag{font-size:11px;color:var(--ink-soft);background:var(--ground);border:1px solid var(--line);border-radius:var(--radius);padding:3px 8px}
+.mtag b{color:var(--ink)}
+.empty{grid-column:1/-1;text-align:center;padding:46px 24px;color:var(--ink-faint)}
+.empty .ff{font-size:21px;color:var(--ink-soft);display:block;margin-bottom:5px}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:540px;display:flex;background:var(--card);border-top:1px solid var(--line);z-index:40;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:600;color:var(--ink-faint)}
+.nav button.on{color:var(--rust)}
+.nav .ic{font-size:17px;line-height:1}
+.bg{position:fixed;inset:0;background:rgba(20,18,15,.55);z-index:50;opacity:0;pointer-events:none;transition:.2s}
+.bg.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,100%);width:100%;max-width:540px;background:var(--card);border-radius:12px 12px 0 0;z-index:51;transition:transform .26s cubic-bezier(.2,.8,.2,1);max-height:92vh;overflow-y:auto}
+.sheet.show{transform:translate(-50%,0)}
+.grab{width:38px;height:4px;border-radius:99px;background:var(--line);margin:10px auto 6px}
+.sbody{padding:6px 18px calc(26px + env(safe-area-inset-bottom))}
+.sbody h2{font-size:21px;margin-bottom:3px}
+.menu-item{display:flex;align-items:center;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}
+.menu-item:last-child{border-bottom:none}
+.menu-item .mi{width:24px;text-align:center;font-size:17px}
+.menu-item .ma{margin-left:auto;color:var(--ink-faint)}
+.theme-opts{display:flex;gap:8px;margin-top:6px}
+.topt{flex:1;border:1px solid var(--line);border-radius:var(--radius);padding:11px;text-align:center;font-size:13px;font-weight:600;color:var(--ink-soft);background:var(--ground)}
+.topt.on{border-color:var(--rust);color:var(--rust)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,16px);background:var(--ink);color:var(--ground);font-weight:600;font-size:13.5px;padding:11px 18px;border-radius:var(--radius);z-index:60;opacity:0;pointer-events:none;transition:.22s;max-width:88%}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body data-theme="light">
+
+<div class="head">
+  <div class="head-top">
+    <span class="wordmark">Petra<span class="v">·</span></span>
+    <div class="hicons">
+      <button class="iconbtn" onclick="openTheme()" title="Theme">◐</button>
+      <span class="lang"><select id="langSel" onchange="setLang(this.value)">
+        <option value="en">EN</option><option value="ru">RU</option><option value="ro">RO</option>
+        <option value="it">IT</option><option value="tr">TR</option><option value="de">DE</option>
+      </select></span>
+    </div>
+  </div>
+  <div class="mode">
+    <button id="m-buy" class="on" onclick="setMode('buy')"></button>
+    <button id="m-sell" onclick="setMode('sell')"></button>
+  </div>
+  <div class="search" id="searchWrap"><span style="color:var(--ink-faint)">⌕</span>
+    <input id="q" oninput="renderSection()" placeholder=""></div>
+  <div class="cats" id="cats"></div>
+</div>
+
+<div class="meta-row" id="metaRow"><h2 id="secTitle"></h2><span class="num" id="count"></span></div>
+<div id="screen"></div>
+<div class="nav" id="nav"></div>
+
+<div class="bg" id="bg" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet"><div class="sbody" id="sheetBody"></div></div>
+
+<div class="bg" id="themeBg" onclick="closeTheme()"></div>
+<div class="sheet" id="themeSheet"><div class="sbody">
+  <div class="grab"></div><h2 id="themeTitle"></h2><p class="lead" id="themeSub"></p>
+  <div class="theme-opts">
+    <button class="topt" id="th-tg" onclick="setTheme('tg')"></button>
+    <button class="topt on" id="th-light" onclick="setTheme('light')"></button>
+    <button class="topt" id="th-dark" onclick="setTheme('dark')"></button>
+  </div>
+</div></div>
+
+<div class="bg" id="moreBg" onclick="closeMore()"></div>
+<div class="sheet" id="moreSheet"><div class="sbody" id="moreBody"></div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const T = {
+  en:{buy:"Buy",sell:"Sell",search:"Search marble, granite, onyx…",
+    nav:{catalog:"Catalog",design:"Design",orders:"Orders",pay:"Payments",more:"More"},
+    sellnav:{listings:"Listings",rfqs:"Requests",orders:"Sales",pay:"Payouts",more:"More"},
+    cat:{raw:"Raw stone",products:"Products",equipment:"Equipment",extras:"Goods & services"},
+    sec:{catalog:"Catalog",design:"Design & materials",orders:"My orders",pay:"Payments",logistics:"Logistics",
+      learning:"Learning",listings:"My listings",rfqs:"Incoming requests",sales:"Sales",payouts:"Payouts"},
+    more:{logistics:"Logistics",learning:"Learning",extras:"Goods & services",profile:"Profile & company",theme:"Appearance"},
+    theme:{title:"Appearance",sub:"Match Telegram automatically, or pick a fixed theme.",tg:"Auto (Telegram)",light:"Light",dark:"Dark"},
+    design:{lead:"Build a material board for a project, then request quotes on the whole selection.",board:"Material board",empty:"Tap ♥ on a slab to add it",rfqAll:"Request quote on all"},
+    learning:{lead:"Guides and courses on stone selection, finishes, fabrication and trade.",
+      items:[["Choosing the right stone","Marble vs granite vs quartzite — durability, use, price"],["Finishes explained","Polished, honed, brushed, flamed — where each fits"],["Cross-border trade basics","Incoterms, customs and documentation for stone"],["From block to slab","How raw stone becomes finished product"]]},
+    logistics:{lead:"Stone is heavy and crosses borders. Estimate freight and track shipments.",est:"Freight estimate",weight:"Weight",volume:"Volume",incoterm:"Incoterm",track:"Active shipments",customs:"customs"},
+    pay:{lead:"Escrow-protected payments hold funds until you accept delivery.",balance:"Available balance",inEscrow:"In escrow",method:"Payment methods",addM:"Add payment method",history:"Recent transactions",escrow:"Escrow",release:"Released",refund:"Refunded"},
+    extras:{lead:"Adhesives, sealants, tools, installation and care services.",
+      items:[["Sealants & adhesives","Consumables for installation"],["Cutting & care tools","Blades, polish pads, hand tools"],["Installation services","Vetted fitters by region"],["Restoration & care","Cleaning, repair, re-polishing"]]},
+    seller:{listings:"Active listings",views:"Views (30d)",addListing:"New listing",respond:"Respond",rfqEmpty:"No incoming requests",payoutsLead:"Earnings released from escrow after buyers accept delivery."},
+    detail:{origin:"Origin",finish:"Finish",format:"Format",thickness:"Thickness",grade:"Grade",seller:"Seller",rfqBtn:"Request quote",save:"Save to board",verified:"Verified supplier",batch:"Natural stone varies between slabs. Photos show this batch — request slab-level images before ordering."},
+    st:{created:"Created",awaiting_payment:"Awaiting payment",paid_escrow:"In escrow",in_production:"In production",shipped:"Shipped",delivered:"Delivered",accepted:"Accepted",released:"Completed",disputed:"Disputed",refunded:"Refunded",cancelled:"Cancelled",active:"Active",draft:"Draft"},
+    rfqSent:"Quote request sent",saved:"Saved",done:"Done"},
+
+  ru:{buy:"Купить",sell:"Продать",search:"Мрамор, гранит, оникс…",
+    nav:{catalog:"Каталог",design:"Дизайн",orders:"Заказы",pay:"Оплата",more:"Ещё"},
+    sellnav:{listings:"Товары",rfqs:"Заявки",orders:"Продажи",pay:"Выплаты",more:"Ещё"},
+    cat:{raw:"Сырьё",products:"Изделия",equipment:"Оборудование",extras:"Товары и услуги"},
+    sec:{catalog:"Каталог",design:"Дизайн и материалы",orders:"Мои заказы",pay:"Оплата",logistics:"Логистика",
+      learning:"Обучение",listings:"Мои товары",rfqs:"Входящие заявки",sales:"Продажи",payouts:"Выплаты"},
+    more:{logistics:"Логистика",learning:"Обучение",extras:"Товары и услуги",profile:"Профиль и компания",theme:"Оформление"},
+    theme:{title:"Оформление",sub:"Подстроиться под Telegram автоматически или выбрать тему.",tg:"Авто (Telegram)",light:"Светлая",dark:"Тёмная"},
+    design:{lead:"Соберите подборку материалов под проект и запросите цену сразу на всё.",board:"Подборка материалов",empty:"Нажмите ♥ на плите, чтобы добавить",rfqAll:"Запросить цену на всё"},
+    learning:{lead:"Гайды и курсы по выбору камня, обработке, изготовлению и торговле.",
+      items:[["Как выбрать камень","Мрамор, гранит, кварцит — прочность, применение, цена"],["Виды обработки","Полировка, шлифовка, брашировка, термо — где какая"],["Основы трансграничной торговли","Incoterms, таможня и документы для камня"],["От блока к слэбу","Как сырьё становится готовым изделием"]]},
+    logistics:{lead:"Камень тяжёлый и едет через границы. Оцените фрахт и отслеживайте грузы.",est:"Расчёт фрахта",weight:"Вес",volume:"Объём",incoterm:"Условия",track:"Активные отгрузки",customs:"таможня"},
+    pay:{lead:"Платежи с защитой эскроу: деньги удерживаются до приёмки.",balance:"Доступный баланс",inEscrow:"В эскроу",method:"Способы оплаты",addM:"Добавить способ оплаты",history:"Последние операции",escrow:"Эскроу",release:"Выплачено",refund:"Возврат"},
+    extras:{lead:"Клеи, герметики, инструмент, монтаж и уход.",
+      items:[["Герметики и клеи","Расходники для монтажа"],["Инструмент и уход","Диски, полировальные круги, ручной инструмент"],["Услуги монтажа","Проверенные монтажники по регионам"],["Реставрация и уход","Чистка, ремонт, повторная полировка"]]},
+    seller:{listings:"Активных товаров",views:"Просмотры (30д)",addListing:"Новый товар",respond:"Ответить",rfqEmpty:"Входящих заявок нет",payoutsLead:"Выплаты из эскроу после приёмки покупателями."},
+    detail:{origin:"Происхождение",finish:"Обработка",format:"Формат",thickness:"Толщина",grade:"Сорт",seller:"Поставщик",rfqBtn:"Запросить цену",save:"В подборку",verified:"Проверенный поставщик",batch:"Натуральный камень различается между плитами. Фото — эта партия. Запросите фото каждой плиты до заказа."},
+    st:{created:"Создан",awaiting_payment:"Ожидает оплаты",paid_escrow:"В эскроу",in_production:"В производстве",shipped:"Отгружен",delivered:"Доставлен",accepted:"Принят",released:"Завершён",disputed:"Спор",refunded:"Возврат",cancelled:"Отменён",active:"Активен",draft:"Черновик"},
+    rfqSent:"Запрос цены отправлен",saved:"Сохранено",done:"Готово"},
+
+  ro:{buy:"Cumpără",sell:"Vinde",search:"Marmură, granit, onix…",
+    nav:{catalog:"Catalog",design:"Design",orders:"Comenzi",pay:"Plăți",more:"Mai mult"},
+    sellnav:{listings:"Anunțuri",rfqs:"Cereri",orders:"Vânzări",pay:"Încasări",more:"Mai mult"},
+    cat:{raw:"Materie primă",products:"Produse",equipment:"Echipamente",extras:"Bunuri și servicii"},
+    sec:{catalog:"Catalog",design:"Design și materiale",orders:"Comenzile mele",pay:"Plăți",logistics:"Logistică",
+      learning:"Învățare",listings:"Anunțurile mele",rfqs:"Cereri primite",sales:"Vânzări",payouts:"Încasări"},
+    more:{logistics:"Logistică",learning:"Învățare",extras:"Bunuri și servicii",profile:"Profil și firmă",theme:"Aspect"},
+    theme:{title:"Aspect",sub:"Sincronizează cu Telegram automat sau alege o temă.",tg:"Auto (Telegram)",light:"Deschis",dark:"Întunecat"},
+    design:{lead:"Creează o colecție de materiale pentru un proiect și cere ofertă pentru tot.",board:"Colecție materiale",empty:"Apasă ♥ pe o placă",rfqAll:"Cere ofertă pentru toate"},
+    learning:{lead:"Ghiduri și cursuri despre alegerea pietrei, finisaje, fabricație și comerț.",
+      items:[["Cum alegi piatra","Marmură, granit, cuarțit — rezistență, utilizare, preț"],["Finisaje explicate","Lustruit, șlefuit, periat, flamat"],["Comerț transfrontalier","Incoterms, vamă și documente"],["De la bloc la placă","Cum devine piatra produs finit"]]},
+    logistics:{lead:"Piatra e grea și trece frontiere. Estimează transportul și urmărește livrările.",est:"Estimare transport",weight:"Greutate",volume:"Volum",incoterm:"Incoterm",track:"Livrări active",customs:"vamă"},
+    pay:{lead:"Plăți cu escrow: fondurile sunt reținute până la acceptarea livrării.",balance:"Sold disponibil",inEscrow:"În escrow",method:"Metode de plată",addM:"Adaugă metodă",history:"Tranzacții recente",escrow:"Escrow",release:"Eliberat",refund:"Rambursat"},
+    extras:{lead:"Adezivi, sigilanți, scule, montaj și întreținere.",
+      items:[["Sigilanți și adezivi","Consumabile pentru montaj"],["Scule de tăiere și îngrijire","Discuri, paduri, scule de mână"],["Servicii de montaj","Montatori verificați pe regiuni"],["Restaurare și îngrijire","Curățare, reparații, relustruire"]]},
+    seller:{listings:"Anunțuri active",views:"Vizualizări (30z)",addListing:"Anunț nou",respond:"Răspunde",rfqEmpty:"Nicio cerere",payoutsLead:"Câștiguri eliberate din escrow după acceptare."},
+    detail:{origin:"Origine",finish:"Finisaj",format:"Format",thickness:"Grosime",grade:"Calitate",seller:"Furnizor",rfqBtn:"Cere ofertă",save:"Salvează",verified:"Furnizor verificat",batch:"Piatra naturală diferă între plăci. Foto — acest lot. Cere imagini per placă înainte de comandă."},
+    st:{created:"Creată",awaiting_payment:"Așteaptă plata",paid_escrow:"În escrow",in_production:"În producție",shipped:"Expediată",delivered:"Livrată",accepted:"Acceptată",released:"Finalizată",disputed:"Dispută",refunded:"Rambursată",cancelled:"Anulată",active:"Activ",draft:"Ciornă"},
+    rfqSent:"Cerere trimisă",saved:"Salvat",done:"Gata"},
+
+  it:{buy:"Compra",sell:"Vendi",search:"Marmo, granito, onice…",
+    nav:{catalog:"Catalogo",design:"Design",orders:"Ordini",pay:"Pagamenti",more:"Altro"},
+    sellnav:{listings:"Annunci",rfqs:"Richieste",orders:"Vendite",pay:"Incassi",more:"Altro"},
+    cat:{raw:"Materia prima",products:"Prodotti",equipment:"Macchinari",extras:"Beni e servizi"},
+    sec:{catalog:"Catalogo",design:"Design e materiali",orders:"I miei ordini",pay:"Pagamenti",logistics:"Logistica",
+      learning:"Formazione",listings:"I miei annunci",rfqs:"Richieste ricevute",sales:"Vendite",payouts:"Incassi"},
+    more:{logistics:"Logistica",learning:"Formazione",extras:"Beni e servizi",profile:"Profilo e azienda",theme:"Aspetto"},
+    theme:{title:"Aspetto",sub:"Sincronizza con Telegram o scegli un tema fisso.",tg:"Auto (Telegram)",light:"Chiaro",dark:"Scuro"},
+    design:{lead:"Crea una raccolta di materiali per un progetto e richiedi un preventivo per tutto.",board:"Raccolta materiali",empty:"Tocca ♥ su una lastra",rfqAll:"Richiedi preventivo per tutti"},
+    learning:{lead:"Guide e corsi su scelta della pietra, finiture, lavorazione e commercio.",
+      items:[["Scegliere la pietra","Marmo, granito, quarzite — durata, uso, prezzo"],["Le finiture","Lucidato, levigato, spazzolato, fiammato"],["Commercio transfrontaliero","Incoterms, dogana e documenti"],["Dal blocco alla lastra","Come la pietra diventa prodotto finito"]]},
+    logistics:{lead:"La pietra è pesante e attraversa confini. Stima il trasporto e traccia le spedizioni.",est:"Stima trasporto",weight:"Peso",volume:"Volume",incoterm:"Incoterm",track:"Spedizioni attive",customs:"dogana"},
+    pay:{lead:"Pagamenti con deposito a garanzia: i fondi restano vincolati fino all'accettazione.",balance:"Saldo disponibile",inEscrow:"In deposito",method:"Metodi di pagamento",addM:"Aggiungi metodo",history:"Transazioni recenti",escrow:"Deposito",release:"Rilasciato",refund:"Rimborsato"},
+    extras:{lead:"Adesivi, sigillanti, utensili, posa e manutenzione.",
+      items:[["Sigillanti e adesivi","Consumabili per la posa"],["Utensili da taglio e cura","Dischi, tamponi, utensili a mano"],["Servizi di posa","Posatori verificati per regione"],["Restauro e cura","Pulizia, riparazione, rilucidatura"]]},
+    seller:{listings:"Annunci attivi",views:"Visite (30g)",addListing:"Nuovo annuncio",respond:"Rispondi",rfqEmpty:"Nessuna richiesta",payoutsLead:"Guadagni rilasciati dal deposito dopo l'accettazione."},
+    detail:{origin:"Origine",finish:"Finitura",format:"Formato",thickness:"Spessore",grade:"Qualità",seller:"Fornitore",rfqBtn:"Richiedi preventivo",save:"Salva",verified:"Fornitore verificato",batch:"La pietra naturale varia tra le lastre. Foto — questo lotto. Richiedi immagini per lastra prima dell'ordine."},
+    st:{created:"Creato",awaiting_payment:"In attesa di pagamento",paid_escrow:"In deposito",in_production:"In produzione",shipped:"Spedito",delivered:"Consegnato",accepted:"Accettato",released:"Completato",disputed:"Contestato",refunded:"Rimborsato",cancelled:"Annullato",active:"Attivo",draft:"Bozza"},
+    rfqSent:"Richiesta inviata",saved:"Salvato",done:"Fatto"},
+
+  tr:{buy:"Satın al",sell:"Sat",search:"Mermer, granit, oniks…",
+    nav:{catalog:"Katalog",design:"Tasarım",orders:"Siparişler",pay:"Ödemeler",more:"Daha"},
+    sellnav:{listings:"İlanlar",rfqs:"Talepler",orders:"Satışlar",pay:"Ödemeler",more:"Daha"},
+    cat:{raw:"Ham taş",products:"Ürünler",equipment:"Ekipman",extras:"Ürün ve hizmetler"},
+    sec:{catalog:"Katalog",design:"Tasarım ve malzeme",orders:"Siparişlerim",pay:"Ödemeler",logistics:"Lojistik",
+      learning:"Eğitim",listings:"İlanlarım",rfqs:"Gelen talepler",sales:"Satışlar",payouts:"Ödemeler"},
+    more:{logistics:"Lojistik",learning:"Eğitim",extras:"Ürün ve hizmetler",profile:"Profil ve firma",theme:"Görünüm"},
+    theme:{title:"Görünüm",sub:"Telegram ile otomatik eşleştir veya sabit tema seç.",tg:"Otomatik (Telegram)",light:"Açık",dark:"Koyu"},
+    design:{lead:"Bir proje için malzeme koleksiyonu oluşturun ve tümü için teklif isteyin.",board:"Malzeme koleksiyonu",empty:"Eklemek için ♥ simgesine dokunun",rfqAll:"Tümü için teklif iste"},
+    learning:{lead:"Taş seçimi, yüzey, üretim ve ticaret üzerine rehber ve kurslar.",
+      items:[["Doğru taşı seçmek","Mermer, granit, kuvarsit — dayanıklılık, kullanım, fiyat"],["Yüzeyler","Cilalı, honlanmış, fırçalı, yakma"],["Sınır ötesi ticaret","Incoterms, gümrük ve belgeler"],["Bloktan plakaya","Ham taş nasıl ürüne dönüşür"]]},
+    logistics:{lead:"Taş ağırdır ve sınır geçer. Navlun tahmini yapın ve sevkiyatları izleyin.",est:"Navlun tahmini",weight:"Ağırlık",volume:"Hacim",incoterm:"Incoterm",track:"Aktif sevkiyatlar",customs:"gümrük"},
+    pay:{lead:"Emanetli ödeme: teslimatı kabul edene kadar para tutulur.",balance:"Kullanılabilir bakiye",inEscrow:"Emanette",method:"Ödeme yöntemleri",addM:"Yöntem ekle",history:"Son işlemler",escrow:"Emanet",release:"Serbest",refund:"İade"},
+    extras:{lead:"Yapıştırıcı, dolgu, alet, montaj ve bakım.",
+      items:[["Dolgu ve yapıştırıcı","Montaj sarf malzemeleri"],["Kesim ve bakım aletleri","Disk, pad, el aleti"],["Montaj hizmetleri","Bölgeye göre onaylı montajcılar"],["Restorasyon ve bakım","Temizlik, onarım, yeniden cila"]]},
+    seller:{listings:"Aktif ilan",views:"Görüntüleme (30g)",addListing:"Yeni ilan",respond:"Yanıtla",rfqEmpty:"Talep yok",payoutsLead:"Alıcı teslimatı kabul edince emanetten serbest kalır."},
+    detail:{origin:"Menşe",finish:"Yüzey",format:"Format",thickness:"Kalınlık",grade:"Kalite",seller:"Tedarikçi",rfqBtn:"Teklif iste",save:"Kaydet",verified:"Onaylı tedarikçi",batch:"Doğal taş plakalar arası değişir. Foto bu parti — siparişten önce plaka fotoğrafı isteyin."},
+    st:{created:"Oluşturuldu",awaiting_payment:"Ödeme bekliyor",paid_escrow:"Emanette",in_production:"Üretimde",shipped:"Gönderildi",delivered:"Teslim",accepted:"Kabul",released:"Tamamlandı",disputed:"İtiraz",refunded:"İade",cancelled:"İptal",active:"Aktif",draft:"Taslak"},
+    rfqSent:"Talep gönderildi",saved:"Kaydedildi",done:"Tamam"},
+
+  de:{buy:"Kaufen",sell:"Verkaufen",search:"Marmor, Granit, Onyx…",
+    nav:{catalog:"Katalog",design:"Design",orders:"Aufträge",pay:"Zahlungen",more:"Mehr"},
+    sellnav:{listings:"Anzeigen",rfqs:"Anfragen",orders:"Verkäufe",pay:"Auszahlungen",more:"Mehr"},
+    cat:{raw:"Rohware",products:"Produkte",equipment:"Maschinen",extras:"Waren & Dienste"},
+    sec:{catalog:"Katalog",design:"Design & Material",orders:"Meine Aufträge",pay:"Zahlungen",logistics:"Logistik",
+      learning:"Lernen",listings:"Meine Anzeigen",rfqs:"Eingehende Anfragen",sales:"Verkäufe",payouts:"Auszahlungen"},
+    more:{logistics:"Logistik",learning:"Lernen",extras:"Waren & Dienste",profile:"Profil & Firma",theme:"Darstellung"},
+    theme:{title:"Darstellung",sub:"Automatisch an Telegram anpassen oder festes Thema wählen.",tg:"Auto (Telegram)",light:"Hell",dark:"Dunkel"},
+    design:{lead:"Materialsammlung für ein Projekt anlegen und für alles ein Angebot anfragen.",board:"Materialsammlung",empty:"♥ auf einer Platte tippen",rfqAll:"Angebot für alle anfragen"},
+    learning:{lead:"Leitfäden und Kurse zu Steinauswahl, Oberflächen, Fertigung und Handel.",
+      items:[["Den richtigen Stein wählen","Marmor, Granit, Quarzit — Haltbarkeit, Einsatz, Preis"],["Oberflächen erklärt","Poliert, geschliffen, gebürstet, geflammt"],["Grenzüberschreitender Handel","Incoterms, Zoll und Dokumente"],["Vom Block zur Platte","Wie Rohstein zum Produkt wird"]]},
+    logistics:{lead:"Stein ist schwer und grenzüberschreitend. Fracht schätzen und Sendungen verfolgen.",est:"Frachtschätzung",weight:"Gewicht",volume:"Volumen",incoterm:"Incoterm",track:"Aktive Sendungen",customs:"Zoll"},
+    pay:{lead:"Treuhand-Zahlungen halten Geld bis zur Abnahme der Lieferung.",balance:"Verfügbares Guthaben",inEscrow:"In Treuhand",method:"Zahlungsmethoden",addM:"Methode hinzufügen",history:"Letzte Transaktionen",escrow:"Treuhand",release:"Freigegeben",refund:"Erstattet"},
+    extras:{lead:"Kleber, Dichtstoffe, Werkzeuge, Montage und Pflege.",
+      items:[["Dichtstoffe & Kleber","Verbrauchsmaterial für Montage"],["Schneid- & Pflegewerkzeug","Scheiben, Pads, Handwerkzeug"],["Montagedienste","Geprüfte Monteure nach Region"],["Restaurierung & Pflege","Reinigung, Reparatur, Nachpolitur"]]},
+    seller:{listings:"Aktive Anzeigen",views:"Aufrufe (30T)",addListing:"Neue Anzeige",respond:"Antworten",rfqEmpty:"Keine Anfragen",payoutsLead:"Erlöse werden nach Abnahme aus der Treuhand freigegeben."},
+    detail:{origin:"Herkunft",finish:"Oberfläche",format:"Format",thickness:"Stärke",grade:"Güte",seller:"Lieferant",rfqBtn:"Angebot anfragen",save:"Speichern",verified:"Geprüfter Lieferant",batch:"Naturstein variiert zwischen Platten. Fotos zeigen diese Charge — vor Bestellung Platten-Fotos anfragen."},
+    st:{created:"Erstellt",awaiting_payment:"Zahlung ausstehend",paid_escrow:"In Treuhand",in_production:"In Produktion",shipped:"Versandt",delivered:"Geliefert",accepted:"Angenommen",released:"Abgeschlossen",disputed:"Streitfall",refunded:"Erstattet",cancelled:"Storniert",active:"Aktiv",draft:"Entwurf"},
+    rfqSent:"Anfrage gesendet",saved:"Gespeichert",done:"Fertig"},
+};
+
+let lang="en", mode="buy", theme="light", section="catalog", cat="raw", current=null, board=[];
+function L(){return T[lang]||T.en}
+
+const S="https://images.unsplash.com/";
+const STOCK=[
+  {cat:"raw",type:"marble",name:"Bianco Carrara",origin:"Carrara, IT",synth:false,verified:true,finish:"polished",format:"slab",thick:20,grade:"A",unit:"m²",price:78,seller:"Marmi Toscana",img:S+"photo-1597484661643-2f5fef640dd1?w=500&q=75"},
+  {cat:"raw",type:"marble",name:"Carrara Brački",origin:"Brač, HR",synth:false,verified:true,finish:"honed",format:"block",thick:null,grade:"A+",unit:"ton",price:640,seller:"Jadran Stone",img:S+"photo-1604705528621-81b2e1b71f2c?w=500&q=75"},
+  {cat:"raw",type:"granite",name:"Nero Assoluto",origin:"Shanxi, CN",synth:false,verified:true,finish:"flamed",format:"slab",thick:30,grade:"A",unit:"m²",price:62,seller:"East Stone Co.",img:S+"photo-1618221195710-dd6b41faaea6?w=500&q=75"},
+  {cat:"raw",type:"onyx",name:"Miele Onyx",origin:"İzmir, TR",synth:false,verified:false,finish:"polished",format:"slab",thick:20,grade:"A+",unit:"m²",price:210,seller:"Ege Mermer",img:S+"photo-1615873968403-89e068629265?w=500&q=75"},
+  {cat:"products",type:"marble",name:"Marble tabletop 120×60",origin:"Carrara, IT",synth:false,verified:true,finish:"polished",format:"piece",thick:30,grade:"A",unit:"pc",price:450,seller:"Marmi Toscana",img:S+"photo-1600566752355-35792bedcfea?w=500&q=75"},
+  {cat:"products",type:"granite",name:"Kitchen countertop",origin:"Espírito Santo, BR",synth:false,verified:true,finish:"polished",format:"piece",thick:30,grade:"A",unit:"pc",price:890,seller:"Pedras Brasil",img:S+"photo-1556909211-36987daf7b4d?w=500&q=75"},
+  {cat:"equipment",type:"machine",name:"Crushed-stone press 75kW",origin:"—",synth:false,verified:true,finish:"new",format:"set",thick:null,grade:"—",unit:"set",price:48000,seller:"Petra Mill",img:S+"photo-1581092160562-40aa08e78837?w=500&q=75"},
+  {cat:"equipment",type:"machine",name:"Bridge saw CNC",origin:"—",synth:false,verified:false,finish:"used",format:"set",thick:null,grade:"—",unit:"set",price:31500,seller:"StoneTech",img:S+"photo-1565609339072-6859dfc4e8d8?w=500&q=75"},
+  {cat:"extras",type:"service",name:"Stone sealant 5L",origin:"—",synth:false,verified:true,finish:"—",format:"unit",thick:null,grade:"—",unit:"unit",price:42,seller:"CareCo",img:S+"photo-1607435097405-db48f377bff6?w=500&q=75"},
+  {cat:"extras",type:"service",name:"Installation service",origin:"Local",synth:false,verified:true,finish:"—",format:"service",thick:null,grade:"—",unit:"job",price:0,seller:"FitPro",img:S+"photo-1504307651254-35680f356dfd?w=500&q=75"},
+];
+const MY_LISTINGS=[
+  {name:"Bianco Carrara",price:78,unit:"m²",state:"active",views:142,img:STOCK[0].img},
+  {name:"Travertino Romano",price:34,unit:"m²",state:"active",views:88,img:S+"photo-1617806118233-18e1de247200?w=500&q=75"},
+  {name:"Onyx slab batch",price:210,unit:"m²",state:"draft",views:0,img:STOCK[3].img},
+];
+const INCOMING_RFQS=[
+  {who:"BuildCo (DE)",item:"Bianco Carrara",qty:"120 m²",incoterm:"CIF → Berlin"},
+  {who:"Studio Verde (IT)",item:"Travertino Romano",qty:"60 m²",incoterm:"EXW"},
+];
+const MY_SALES=[{id:"a1b2c3",amount:9360,state:"shipped",buyer:"BuildCo"},{id:"e5f6a7",amount:1240,state:"released",buyer:"Studio Verde"}];
+const MY_ORDERS=[
+  {id:"a1b2c3d4",state:"shipped",amount:900,incoterm:"CIF",to:"DE",weight:170,ship:"in_transit",customs:"export"},
+  {id:"e5f6a7b8",state:"paid_escrow",amount:9360,incoterm:"DAP",to:"US",weight:6480,ship:"booked",customs:"pending"},
+  {id:"c9d0e1f2",state:"released",amount:1240,incoterm:"FOB",to:"RO",weight:540,ship:"delivered",customs:"cleared"},
+];
+const ORDER_STEPS=["created","awaiting_payment","paid_escrow","in_production","shipped","delivered","accepted","released"];
+const SCOL={created:"#8B8475",awaiting_payment:"#C97A57",paid_escrow:"#3C5A43",in_production:"#9C4A2E",shipped:"#9C4A2E",delivered:"#3C5A43",accepted:"#3C5A43",released:"#3C5A43",disputed:"#B23A2E",refunded:"#8B8475",cancelled:"#8B8475",active:"#3C5A43",draft:"#8B8475"};
+
+/* ---- Theme ---- */
+function applyTgTheme(){
+  try{const p=window.Telegram?.WebApp?.themeParams;if(p){const r=document.documentElement.style;
+    if(p.bg_color)r.setProperty('--tg-bg',p.bg_color);
+    if(p.secondary_bg_color)r.setProperty('--tg-card',p.secondary_bg_color);
+    if(p.text_color)r.setProperty('--tg-text',p.text_color);
+    if(p.hint_color)r.setProperty('--tg-hint',p.hint_color);
+    if(p.button_color)r.setProperty('--tg-accent',p.button_color);
+    r.setProperty('--tg-line',(p.hint_color||'#888')+'44');}}catch(e){}
+}
+function setTheme(t){theme=t;document.body.setAttribute('data-theme',t);
+  ["tg","light","dark"].forEach(x=>document.getElementById("th-"+x).classList.toggle("on",x===t));closeTheme();}
+function openTheme(){const m=L().theme;
+  document.getElementById("themeTitle").textContent=m.title;
+  document.getElementById("themeSub").textContent=m.sub;
+  document.getElementById("th-tg").textContent=m.tg;
+  document.getElementById("th-light").textContent=m.light;
+  document.getElementById("th-dark").textContent=m.dark;
+  document.getElementById("themeBg").classList.add("show");document.getElementById("themeSheet").classList.add("show");}
+function closeTheme(){document.getElementById("themeBg").classList.remove("show");document.getElementById("themeSheet").classList.remove("show")}
+
+/* ---- Nav / mode ---- */
+function buildNav(){
+  const nav=document.getElementById("nav");nav.innerHTML="";
+  const isBuy=mode==="buy";
+  const items=isBuy
+    ?[["catalog","▦",L().nav.catalog],["design","◈",L().nav.design],["orders","⌗",L().nav.orders],["pay","◉",L().nav.pay],["more","⋯",L().nav.more]]
+    :[["listings","▤",L().sellnav.listings],["rfqs","✉",L().sellnav.rfqs],["sales","⌗",L().sellnav.orders],["payouts","◉",L().sellnav.pay],["more","⋯",L().sellnav.more]];
+  items.forEach(([key,ic,label])=>{const b=document.createElement("button");
+    b.className=(section===key?"on":"");b.innerHTML=`<span class="ic">${ic}</span><span>${label}</span>`;
+    b.onclick=()=>key==="more"?openMore():goSection(key);nav.appendChild(b);});
+}
+function goSection(s){section=s;buildNav();renderSection();window.scrollTo({top:0});}
+function setMode(m){mode=m;
+  document.getElementById("m-buy").classList.toggle("on",m==="buy");
+  document.getElementById("m-sell").classList.toggle("on",m==="sell");
+  section=m==="buy"?"catalog":"listings";buildNav();renderSection();window.scrollTo({top:0});}
+function chrome(show){document.getElementById("searchWrap").style.display=show?"flex":"none";
+  document.getElementById("cats").style.display=show?"flex":"none";}
+
+function renderSection(){
+  const scr=document.getElementById("screen");
+  const isCatalog=section==="catalog";chrome(isCatalog);
+  document.getElementById("count").textContent="";
+  document.getElementById("secTitle").textContent=(L().sec[section]||"");
+  if(isCatalog){buildCats();renderCatalog();return;}
+  scr.className="";scr.innerHTML="";
+  switch(section){
+    case "design":renderDesign();break;
+    case "orders":renderOrders();break;
+    case "pay":renderPay();break;
+    case "logistics":renderLogistics();break;
+    case "learning":renderLearning();break;
+    case "extras":renderExtrasInfo();break;
+    case "listings":renderListings();break;
+    case "rfqs":renderRfqs();break;
+    case "sales":renderSales();break;
+    case "payouts":renderPayouts();break;
+  }
+}
+function buildCats(){const c=document.getElementById("cats");c.innerHTML="";
+  [["raw",L().cat.raw],["products",L().cat.products],["equipment",L().cat.equipment],["extras",L().cat.extras]].forEach(([k,label])=>{
+    const b=document.createElement("button");b.className="cbtn"+(cat===k?" on":"");b.textContent=label;
+    b.onclick=()=>{cat=k;buildCats();renderCatalog();};c.appendChild(b);});}
+function tFinish(f){const map={polished:{en:"Polished",ru:"Полировка",ro:"Lustruit",it:"Lucidato",tr:"Cilalı",de:"Poliert"},honed:{en:"Honed",ru:"Шлифовка",ro:"Șlefuit",it:"Levigato",tr:"Honlanmış",de:"Geschliffen"},flamed:{en:"Flamed",ru:"Термо",ro:"Flamat",it:"Fiammato",tr:"Yakma",de:"Geflammt"},brushed:{en:"Brushed",ru:"Брашировка",ro:"Periat",it:"Spazzolato",tr:"Fırçalı",de:"Gebürstet"},new:{en:"New",ru:"Новое",ro:"Nou",it:"Nuovo",tr:"Yeni",de:"Neu"},used:{en:"Used",ru:"Б/у",ro:"Folosit",it:"Usato",tr:"İkinci el",de:"Gebraucht"}};return (map[f]&&map[f][lang])||f;}
+function cardHTML(d){const dd=L().detail;
+  const ver=d.verified?`<span class="tag-tr" title="${dd.verified}">✓</span>`:"";
+  const priceTxt=d.price>0?`<span class="price">€${d.price.toLocaleString()}</span><span class="unit">/${d.unit}</span>`:`<span class="price" style="font-size:13px">${dd.rfqBtn}</span>`;
+  return `<div class="slab"><div class="img" style="background-image:url('${d.img}')">${ver}<div class="vein-tag"><span class="seam"></span>${d.origin}</div></div>
+    <div class="body"><div class="sname">${d.name}</div>
+    <div class="attrs">${d.finish&&d.finish!=="—"?`<span class="attr">${tFinish(d.finish)}</span>`:""}${d.thick?`<span class="attr">${d.thick} mm</span>`:""}</div>
+    <div class="price-row">${priceTxt}<span class="rfq-pill">RFQ</span></div><div class="seller">▪ ${d.seller}</div></div></div>`;}
+function renderCatalog(){const scr=document.getElementById("screen");scr.className="grid";
+  const q=(document.getElementById("q").value||"").trim().toLowerCase();
+  const items=STOCK.filter(d=>d.cat===cat&&(!q||(d.name+d.origin+d.seller).toLowerCase().includes(q)));
+  document.getElementById("count").textContent=items.length;
+  if(!items.length){scr.innerHTML=`<div class="empty"><span class="ff">—</span></div>`;return;}
+  scr.innerHTML=items.map(cardHTML).join("");
+  [...scr.querySelectorAll(".slab")].forEach((el,i)=>el.onclick=()=>openDetail(items[i]));}
+function openDetail(d){current=d;const dd=L().detail;
+  const rows=[[dd.origin,d.origin],[dd.finish,tFinish(d.finish)],[dd.format,d.format],[dd.thickness,d.thick?d.thick+" mm":"—"],[dd.grade,d.grade],[dd.seller,d.seller+(d.verified?" · "+dd.verified:"")]];
+  document.getElementById("sheetBody").innerHTML=`<div class="grab"></div>
+    <div style="height:210px;background-image:url('${d.img}');background-size:cover;background-position:center;border-radius:var(--radius);margin-bottom:14px"></div>
+    <h2>${d.name}</h2><div style="color:var(--rust);font-size:13px;font-weight:600;margin:4px 0 14px">◆ ${dd.origin}: ${d.origin}</div>
+    <div style="margin-bottom:14px">${rows.map(r=>`<div class="kv"><span class="k">${r[0]}</span><span class="v">${r[1]}</span></div>`).join("")}</div>
+    ${!d.synth&&d.cat==="raw"?`<div style="background:var(--ground);border-left:2px solid var(--rust-soft);padding:9px 12px;font-size:12.5px;color:var(--ink-soft);margin-bottom:14px;line-height:1.45">${dd.batch}</div>`:""}
+    <button class="cta" onclick="toast(L().rfqSent);closeSheet()">${dd.rfqBtn}</button>
+    <button class="cta ghost" style="margin-top:8px" onclick="addBoard()">${dd.save}</button>`;
+  document.getElementById("bg").classList.add("show");document.getElementById("sheet").classList.add("show");}
+function closeSheet(){document.getElementById("bg").classList.remove("show");document.getElementById("sheet").classList.remove("show")}
+function addBoard(){if(current&&!board.find(x=>x.name===current.name))board.push(current);toast(L().saved);closeSheet();}
+
+function renderDesign(){const m=L().design;const scr=document.getElementById("screen");scr.className="panel";
+  let html=`<p class="lead">${m.lead}</p>`;
+  if(!board.length){html+=`<div class="empty" style="grid-column:auto"><span class="ff">${m.board}</span>${m.empty}</div>`;}
+  else{html+=`<div class="grid" style="padding:0">`+board.map(cardHTML).join("")+`</div><button class="cta" style="margin-top:12px" onclick="toast(L().rfqSent)">${m.rfqAll} (${board.length})</button>`;}
+  scr.innerHTML=html;}
+
+function orderRow(o){const idx=ORDER_STEPS.indexOf(o.state);
+  const segs=ORDER_STEPS.slice(0,-1).map((_,i)=>`<span class="seg ${i<idx?"done":(i===idx?"now":"")}"></span>`).join("");
+  const col=SCOL[o.state]||"#8B8475";const stt=L().st[o.state]||o.state;
+  const esc=["paid_escrow","in_production","shipped","delivered","accepted"].includes(o.state)?`<span class="mtag">${L().pay.escrow}: <b>✓</b></span>`:"";
+  const cust=o.customs!=="pending"?`<span class="mtag">${L().logistics.customs}: <b>${o.customs}</b></span>`:"";
+  return `<div class="ocard"><div class="otop"><span class="oamt">€${o.amount.toLocaleString()}</span>
+    <span class="ostate" style="background:${col}1a;color:${col}"><span class="dot" style="background:${col}"></span>${stt}</span></div>
+    <div style="font-size:11px;color:var(--ink-faint)">#${o.id} · ${o.incoterm} · → ${o.to}</div>
+    <div class="flow">${segs}</div><div class="omETA">${o.weight?`<span class="mtag"><b>${o.weight.toLocaleString()}</b> kg</span>`:""}<span class="mtag">${o.ship}</span>${cust}${esc}</div></div>`;}
+function renderOrders(){const scr=document.getElementById("screen");scr.className="panel";
+  scr.innerHTML=`<div class="olist">`+MY_ORDERS.map(orderRow).join("")+`</div>`;}
+
+function renderPay(){const m=L().pay;const scr=document.getElementById("screen");scr.className="panel";
+  scr.innerHTML=`<p class="lead">${m.lead}</p>
+    <div class="tiles"><div class="tile"><div class="n green">€12,480</div><div class="l">${m.balance}</div></div>
+      <div class="tile"><div class="n rust">€9,360</div><div class="l">${m.inEscrow}</div></div></div>
+    <div class="row"><div class="rhead"><span class="ric">▤</span><h3>${m.method}</h3></div>
+      <div class="kv"><span class="k">Visa ···· 6411</span><span class="v">✓</span></div>
+      <div class="kv"><span class="k">SEPA · DE89···</span><span class="v">✓</span></div>
+      <button class="cta ghost" style="margin-top:10px" onclick="toast(L().done)">${m.addM}</button></div>
+    <div class="row"><div class="rhead"><span class="ric">⌗</span><h3>${m.history}</h3></div>
+      <div class="kv"><span class="k">#e5f6a7 · ${m.escrow}</span><span class="v" style="color:var(--rust)">−€9,360</span></div>
+      <div class="kv"><span class="k">#c9d0e1 · ${m.release}</span><span class="v" style="color:var(--green)">+€1,240</span></div>
+      <div class="kv"><span class="k">#b8a7f6 · ${m.refund}</span><span class="v">+€420</span></div></div>`;}
+
+function renderLogistics(){const m=L().logistics;const scr=document.getElementById("screen");scr.className="panel";
+  scr.innerHTML=`<p class="lead">${m.lead}</p>
+    <div class="row"><div class="rhead"><span class="ric">⚖</span><h3>${m.est}</h3></div>
+      <div class="kv"><span class="k">120 m² · 20mm marble</span><span class="v"></span></div>
+      <div class="kv"><span class="k">${m.weight}</span><span class="v">6,480 kg</span></div>
+      <div class="kv"><span class="k">${m.volume}</span><span class="v">2.4 m³</span></div>
+      <div class="kv"><span class="k">${m.incoterm}</span><span class="v">CIF</span></div></div>
+    <div class="row"><div class="rhead"><span class="ric">⊞</span><h3>${m.track}</h3></div>
+      <div class="kv"><span class="k">#a1b2c3 · Maersk</span><span class="v">in_transit</span></div>
+      <div class="kv"><span class="k">→ Berlin, DE</span><span class="v">ETA Jul 15</span></div></div>`;}
+
+function renderLearning(){const m=L().learning;const scr=document.getElementById("screen");scr.className="panel";
+  scr.innerHTML=`<p class="lead">${m.lead}</p>`+m.items.map(([t,d],i)=>`<div class="row"><div class="rhead"><span class="ric">${i+1}</span><h3>${t}</h3></div><p>${d}</p></div>`).join("");}
+function renderExtrasInfo(){const m=L().extras;const scr=document.getElementById("screen");scr.className="panel";
+  scr.innerHTML=`<p class="lead">${m.lead}</p>`+m.items.map(([t,d])=>`<div class="row"><div class="rhead"><span class="ric">◆</span><h3>${t}</h3></div><p>${d}</p></div>`).join("");}
+
+function renderListings(){const s=L().seller;const scr=document.getElementById("screen");scr.className="panel";
+  scr.innerHTML=`<div class="tiles">
+      <div class="tile"><div class="n">${MY_LISTINGS.filter(l=>l.state==='active').length}</div><div class="l">${s.listings}</div></div>
+      <div class="tile"><div class="n">${MY_LISTINGS.reduce((a,l)=>a+l.views,0)}</div><div class="l">${s.views}</div></div></div>
+    <button class="cta" style="margin-bottom:12px" onclick="toast(L().done)">＋ ${s.addListing}</button>
+    <div class="olist">`+MY_LISTINGS.map(l=>{const col=SCOL[l.state];const stt=L().st[l.state];
+      return `<div class="ocard"><div class="otop"><span class="oamt" style="font-size:15px">${l.name}</span>
+        <span class="ostate" style="background:${col}1a;color:${col}"><span class="dot" style="background:${col}"></span>${stt}</span></div>
+        <div class="omETA"><span class="mtag"><b>€${l.price}</b>/${l.unit}</span><span class="mtag">${l.views} ⊙</span></div></div>`;}).join("")+`</div>`;}
+function renderRfqs(){const s=L().seller;const scr=document.getElementById("screen");scr.className="panel";
+  if(!INCOMING_RFQS.length){scr.innerHTML=`<div class="empty"><span class="ff">—</span>${s.rfqEmpty}</div>`;return;}
+  scr.innerHTML=`<div class="olist">`+INCOMING_RFQS.map(r=>`<div class="ocard"><div class="otop"><span class="oamt" style="font-size:15px">${r.item}</span></div>
+      <div style="font-size:12.5px;color:var(--ink-soft);margin-bottom:8px">${r.who} · ${r.qty} · ${r.incoterm}</div>
+      <button class="cta" onclick="toast(L().rfqSent)">${s.respond}</button></div>`).join("")+`</div>`;}
+function renderSales(){const scr=document.getElementById("screen");scr.className="panel";
+  scr.innerHTML=`<div class="olist">`+MY_SALES.map(o=>{const col=SCOL[o.state];const stt=L().st[o.state];
+    return `<div class="ocard"><div class="otop"><span class="oamt">€${o.amount.toLocaleString()}</span>
+      <span class="ostate" style="background:${col}1a;color:${col}"><span class="dot" style="background:${col}"></span>${stt}</span></div>
+      <div style="font-size:11px;color:var(--ink-faint)">#${o.id} · ${o.buyer}</div></div>`;}).join("")+`</div>`;}
+function renderPayouts(){const s=L().seller;const m=L().pay;const scr=document.getElementById("screen");scr.className="panel";
+  scr.innerHTML=`<p class="lead">${s.payoutsLead}</p>
+    <div class="tiles"><div class="tile"><div class="n green">€1,240</div><div class="l">${m.release}</div></div>
+      <div class="tile"><div class="n rust">€9,360</div><div class="l">${m.inEscrow}</div></div></div>
+    <div class="row"><div class="kv"><span class="k">#e5f6a7 · ${m.escrow}</span><span class="v">€9,360</span></div>
+      <div class="kv"><span class="k">#c9d0e1 · ${m.release}</span><span class="v" style="color:var(--green)">€1,240</span></div></div>`;}
+
+function openMore(){const m=L().more;const isBuy=mode==="buy";
+  const items=isBuy
+    ?[["logistics","⊞",m.logistics],["learning","◳",m.learning],["extras","◆",m.extras],["profile","◎",m.profile],["__theme","◐",m.theme]]
+    :[["logistics","⊞",m.logistics],["learning","◳",m.learning],["profile","◎",m.profile],["__theme","◐",m.theme]];
+  document.getElementById("moreBody").innerHTML=`<div class="grab"></div><h2 style="margin-bottom:14px">${L().nav.more}</h2>`+
+    items.map(([k,ic,label])=>`<div class="menu-item" onclick="moreGo('${k}')"><span class="mi">${ic}</span><span>${label}</span><span class="ma">›</span></div>`).join("");
+  document.getElementById("moreBg").classList.add("show");document.getElementById("moreSheet").classList.add("show");}
+function closeMore(){document.getElementById("moreBg").classList.remove("show");document.getElementById("moreSheet").classList.remove("show")}
+function moreGo(k){closeMore();if(k==="__theme"){openTheme();return;}if(k==="profile"){toast(L().done);return;}goSection(k);}
+
+function setLang(v){lang=v;applyStaticChrome();buildNav();renderSection();}
+let tT;function toast(m){const e=document.getElementById("toast");e.textContent=m;e.classList.add("show");clearTimeout(tT);tT=setTimeout(()=>e.classList.remove("show"),2200);}
+function applyStaticChrome(){document.getElementById("m-buy").textContent=L().buy;document.getElementById("m-sell").textContent=L().sell;document.getElementById("q").placeholder=L().search;}
+function boot(){
+  try{const tg=window.Telegram?.WebApp;if(tg){tg.expand?.();applyTgTheme();
+    const lc=tg.initDataUnsafe?.user?.language_code;if(lc&&T[lc]){lang=lc;document.getElementById("langSel").value=lc;}
+    setTheme("tg");}}catch(e){}
+  applyStaticChrome();buildNav();renderSection();
+}
+boot();
+</script>
+</body>
+</html>
