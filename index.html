@@ -149,15 +149,59 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   .slab .img{aspect-ratio:1/1;}            /* squarer tiles when dense */
 }
 
-/* Landscape phones (short height, wide): keep nav usable, denser grid,
-   shrink the detail sheet so it doesn't cover the whole screen. */
-@media (orientation:landscape) and (max-height:560px){
-  .grid{grid-template-columns:1fr 1fr 1fr;}
-  .slab .img{aspect-ratio:3/2;}
-  .sheet{max-height:96vh;}
-  .head{padding-top:8px;}
-  .mode{margin-bottom:8px;}
-  .search{margin-bottom:8px;}
+/* ---- Landscape phones: SIDE-RAIL layout ----
+   In landscape, screen height is scarce but width is plentiful, so we move
+   the bottom nav into a vertical LEFT rail and shrink the header into a thin
+   top strip. That frees almost the full height for the catalog. Vertical
+   (portrait) layout above is untouched — this only applies in landscape with
+   a short viewport (i.e. a phone turned sideways, not a tablet/desktop). */
+@media (orientation:landscape) and (max-height:600px){
+  :root{ --rail:64px; --strip:52px; }
+
+  body{ max-width:none; padding-bottom:0; }
+
+  /* LEFT vertical nav rail */
+  .nav{
+    position:fixed; left:0; top:0; bottom:0; transform:none;
+    width:var(--rail); max-width:var(--rail); height:100vh;
+    flex-direction:column; justify-content:flex-start; gap:2px;
+    border-top:none; border-right:1px solid var(--line);
+    padding:8px 4px; overflow-y:auto;
+  }
+  .nav button{ font-size:9px; padding:8px 2px; gap:2px; }
+  .nav .ic{ font-size:18px; }
+
+  /* compact top strip, offset to the right of the rail */
+  .head{
+    position:fixed; top:0; left:var(--rail); right:0;
+    padding:6px 12px 6px; border-bottom:1px solid var(--line);
+    display:flex; align-items:center; gap:10px; min-height:var(--strip);
+  }
+  .head-top{ margin:0; flex:none; }       /* logo + theme + lang */
+  .wordmark{ font-size:18px; }
+  .mode{ margin:0; flex:0 0 200px; }       /* buy/sell compact, inline */
+  .mode button{ padding:6px; font-size:12px; }
+  .search{ margin:0; flex:1 1 160px; padding:7px 12px; }
+  /* category chips: compact, scrollable, kept on the strip's second line */
+  .cats{
+    position:fixed; top:var(--strip); left:var(--rail); right:0;
+    background:var(--ground); border-bottom:1px solid var(--line);
+    padding:6px 12px; gap:6px; z-index:29;
+  }
+  .cbtn{ padding:5px 10px; font-size:12px; }
+
+  /* content area: right of rail, below strip (+chips when in catalog) */
+  .meta-row{ margin-left:var(--rail); padding:8px 16px 2px; padding-top:calc(var(--strip) + 8px); }
+  body.has-cats .meta-row{ padding-top:calc(var(--strip) + 44px); }
+  #screen{ margin-left:var(--rail); }
+
+  /* non-catalog sections have no chips row, so less top padding */
+  .grid{ grid-template-columns:repeat(3,1fr); padding-top:0; }
+  .slab .img{ aspect-ratio:3/2; }
+
+  /* sheets and toast align to the wider area */
+  .sheet{ max-width:520px; max-height:92vh; }
+  .toast{ bottom:16px; }
 }
 </style>
 </head>
@@ -400,7 +444,8 @@ function setMode(m){mode=m;
   document.getElementById("m-sell").classList.toggle("on",m==="sell");
   section=m==="buy"?"catalog":"listings";buildNav();renderSection();window.scrollTo({top:0});}
 function chrome(show){document.getElementById("searchWrap").style.display=show?"flex":"none";
-  document.getElementById("cats").style.display=show?"flex":"none";}
+  document.getElementById("cats").style.display=show?"flex":"none";
+  document.body.classList.toggle("has-cats",show);}
 
 function renderSection(){
   const scr=document.getElementById("screen");
