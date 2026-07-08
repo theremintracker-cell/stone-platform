@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Petra — Stone Trade</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
 
@@ -406,6 +407,29 @@ const MY_ORDERS=[
 const ORDER_STEPS=["created","awaiting_payment","paid_escrow","in_production","shipped","delivered","accepted","released"];
 const SCOL={created:"#8B8475",awaiting_payment:"#C97A57",paid_escrow:"#3C5A43",in_production:"#9C4A2E",shipped:"#9C4A2E",delivered:"#3C5A43",accepted:"#3C5A43",released:"#3C5A43",disputed:"#B23A2E",refunded:"#8B8475",cancelled:"#8B8475",active:"#3C5A43",draft:"#8B8475"};
 
+/* ---- Persisted prefs (Telegram CloudStorage + browser fallback) ---- */
+/* CloudStorage привязывает настройки к аккаунту пользователя и синхронит между устройствами.
+   Вне Telegram (тест в браузере GitHub Pages) падаем на in-memory + временный слой. */
+const PREF_KEY="petra_prefs";
+function _cs(){try{return window.Telegram?.WebApp?.CloudStorage||null;}catch(e){return null;}}
+let _memPrefs={};
+function savePrefs(){
+  const data=JSON.stringify({lang:lang,theme:theme});
+  const cs=_cs();
+  if(cs&&cs.setItem){try{cs.setItem(PREF_KEY,data,()=>{});return;}catch(e){}}
+  _memPrefs={lang:lang,theme:theme}; /* фолбэк: живёт в рамках сессии страницы */
+}
+function loadPrefs(cb){
+  const cs=_cs();
+  if(cs&&cs.getItem){
+    try{cs.getItem(PREF_KEY,(err,val)=>{
+      if(!err&&val){try{cb(JSON.parse(val));return;}catch(e){}}
+      cb(null);
+    });return;}catch(e){}
+  }
+  cb(_memPrefs.lang?_memPrefs:null);
+}
+
 /* ---- Theme ---- */
 function applyTgTheme(){
   try{const p=window.Telegram?.WebApp?.themeParams;if(p){const r=document.documentElement.style;
@@ -417,7 +441,7 @@ function applyTgTheme(){
     r.setProperty('--tg-line',(p.hint_color||'#888')+'44');}}catch(e){}
 }
 function setTheme(t){theme=t;document.body.setAttribute('data-theme',t);
-  ["tg","light","dark"].forEach(x=>document.getElementById("th-"+x).classList.toggle("on",x===t));closeTheme();}
+  ["tg","light","dark"].forEach(x=>document.getElementById("th-"+x).classList.toggle("on",x===t));savePrefs();closeTheme();}
 function openTheme(){const m=L().theme;
   document.getElementById("themeTitle").textContent=m.title;
   document.getElementById("themeSub").textContent=m.sub;
@@ -582,14 +606,31 @@ function openMore(){const m=L().more;const isBuy=mode==="buy";
 function closeMore(){document.getElementById("moreBg").classList.remove("show");document.getElementById("moreSheet").classList.remove("show")}
 function moreGo(k){closeMore();if(k==="__theme"){openTheme();return;}if(k==="profile"){toast(L().done);return;}goSection(k);}
 
-function setLang(v){lang=v;applyStaticChrome();buildNav();renderSection();}
+function setLang(v){lang=v;savePrefs();applyStaticChrome();buildNav();renderSection();}
 let tT;function toast(m){const e=document.getElementById("toast");e.textContent=m;e.classList.add("show");clearTimeout(tT);tT=setTimeout(()=>e.classList.remove("show"),2200);}
 function applyStaticChrome(){document.getElementById("m-buy").textContent=L().buy;document.getElementById("m-sell").textContent=L().sell;document.getElementById("q").placeholder=L().search;}
 function boot(){
-  try{const tg=window.Telegram?.WebApp;if(tg){tg.expand?.();applyTgTheme();
-    const lc=tg.initDataUnsafe?.user?.language_code;if(lc&&T[lc]){lang=lc;document.getElementById("langSel").value=lc;}
-    setTheme("tg");}}catch(e){}
-  applyStaticChrome();buildNav();renderSection();
+  let hasTg=false;
+  try{const tg=window.Telegram?.WebApp;if(tg){hasTg=true;tg.ready?.();tg.expand?.();applyTgTheme();}}catch(e){}
+  /* Сохранённый выбор пользователя загружаем первым — он перекрывает Telegram-дефолты */
+  loadPrefs((saved)=>{
+    if(saved){
+      if(saved.lang&&T[saved.lang]){lang=saved.lang;}
+      if(saved.theme){theme=saved.theme;}
+    }else{
+      /* первый запуск: берём язык и тему из Telegram как дефолт */
+      try{const tg=window.Telegram?.WebApp;
+        const lc=tg?.initDataUnsafe?.user?.language_code;
+        if(lc&&T[lc]){lang=lc;}
+        if(hasTg){theme="tg";}
+      }catch(e){}
+    }
+    /* применяем язык к селектору и тему к body без повторного сохранения */
+    const sel=document.getElementById("langSel");if(sel)sel.value=lang;
+    document.body.setAttribute('data-theme',theme);
+    ["tg","light","dark"].forEach(x=>{const el=document.getElementById("th-"+x);if(el)el.classList.toggle("on",x===theme);});
+    applyStaticChrome();buildNav();renderSection();
+  });
 }
 boot();
 </script>
